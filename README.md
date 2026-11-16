@@ -29,7 +29,6 @@ This is not a Pinterest clone. It's a personal, editorial-grade workspace — da
 | Styling | [Tailwind CSS](https://tailwindcss.com/) |
 | Routing | [React Router](https://reactrouter.com/) |
 | Drag & Drop | [@dnd-kit](https://dndkit.com/) |
-| Persistence | Browser LocalStorage (custom `useLocalStorage` hook) |
 | Typography | Playfair Display (editorial serif) + Inter (clean sans-serif) |
 ---
 
