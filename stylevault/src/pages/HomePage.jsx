@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import CollectionGrid from '../components/collections/CollectionGrid'
 import NewCollectionModal from '../components/ui/NewCollectionModal'
-import UserMenu from '../components/auth/UserMenu'
+import Navbar from '../components/ui/Navbar'
 import { useCollections } from '../hooks/useCollections'
+import { VISIBILITY_LABELS } from '../lib/aesthetics'
+
+const VISIBILITY_FILTERS = ['all', 'vault', 'shared', 'gallery']
 
 function HomePage() {
   const { collections, loading, createCollection, updateCollection, deleteCollection } = useCollections()
@@ -10,8 +13,10 @@ function HomePage() {
   const [editingCollection, setEditingCollection] = useState(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [visibilityFilter, setVisibilityFilter] = useState('all')
 
   const displayedCollections = collections.filter((collection) => {
+    if (visibilityFilter !== 'all' && collection.visibility !== visibilityFilter) return false
     if (!searchTerm.trim()) return true
     return collection.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
   })
@@ -58,13 +63,7 @@ function HomePage() {
     <div className="min-h-screen bg-[#080808]">
 
       {/* Navigation */}
-      <nav className="flex items-center justify-between gap-3 px-5 sm:px-10 py-5 sm:py-6 border-b border-zinc-900">
-        <div>
-          <span className="font-editorial text-white text-xl sm:text-2xl italic">Style</span>
-          <span className="text-white text-xl sm:text-2xl font-light tracking-widest">VAULT</span>
-        </div>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <UserMenu />
+      <Navbar>
           <div className="relative">
             <button
               onClick={() => setSearchOpen((open) => !open)}
@@ -91,8 +90,7 @@ function HomePage() {
           >
             New Collection
           </button>
-        </div>
-      </nav>
+      </Navbar>
 
       {/* Hero header */}
       <div className="px-5 sm:px-10 pt-12 sm:pt-16 pb-8 sm:pb-12">
@@ -102,6 +100,22 @@ function HomePage() {
         <h1 className="font-editorial text-5xl sm:text-7xl text-white font-normal italic leading-none">
           Collections
         </h1>
+
+        <div className="mt-8 flex flex-wrap gap-2">
+          {VISIBILITY_FILTERS.map((filter) => (
+            <button
+              key={filter}
+              onClick={() => setVisibilityFilter(filter)}
+              className={`text-[10px] uppercase tracking-widest px-3.5 py-2 border transition-all duration-200 ${
+                visibilityFilter === filter
+                  ? 'border-white text-white bg-white/10'
+                  : 'border-zinc-800 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300'
+              }`}
+            >
+              {filter === 'all' ? 'All' : VISIBILITY_LABELS[filter]}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Grid */}
