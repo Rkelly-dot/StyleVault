@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
+import VisibilityBadge from './VisibilityBadge'
 
-function CollectionCard({ collection, onEdit, onDelete }) {
+function CollectionCard({ collection, onEdit, onDelete, readOnly = false }) {
   const navigate = useNavigate()
 
   return (
@@ -8,6 +9,11 @@ function CollectionCard({ collection, onEdit, onDelete }) {
       className="group relative overflow-hidden cursor-pointer bg-zinc-950"
       onClick={() => navigate(`/collection/${collection.id}`)}
     >
+      <div className="absolute top-4 left-4 z-20">
+        <VisibilityBadge visibility={collection.visibility} className="bg-black/60" />
+      </div>
+
+      {!readOnly && (
       <div className="absolute top-4 right-4 z-20 flex gap-2 opacity-100 can-hover:opacity-0 can-hover:group-hover:opacity-100 transition-opacity duration-200">
         <button
           onClick={(e) => {
@@ -30,6 +36,7 @@ function CollectionCard({ collection, onEdit, onDelete }) {
           🗑
         </button>
       </div>
+      )}
 
       {/* Image */}
       <div className="relative aspect-[2/3] overflow-hidden">
@@ -46,6 +53,7 @@ function CollectionCard({ collection, onEdit, onDelete }) {
       {/* Bottom text */}
       <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
         <p className="text-[10px] text-zinc-400 uppercase tracking-[0.3em] mb-2">
+          {collection.visibility === 'gallery' ? 'Issue · ' : ''}
           {collection.itemCount} pieces
         </p>
         <h2 className="font-editorial text-lg sm:text-2xl text-white font-normal leading-tight break-words">
