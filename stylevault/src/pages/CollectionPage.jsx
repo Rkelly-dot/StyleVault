@@ -1,8 +1,14 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useItems } from '../hooks/useItems'
+import { useCollections } from '../hooks/useCollections'
+import { usePinItem } from '../hooks/usePinItem'
+import { useAuth } from '../context/AuthContext'
 import AddInspirationModal from '../components/ui/AddInspirationModal'
-import UserMenu from '../components/auth/UserMenu'
+import Navbar from '../components/ui/Navbar'
+import VisibilityBadge from '../components/collections/VisibilityBadge'
+import PinToArchiveModal from '../components/ui/PinToArchiveModal'
+import { AESTHETIC_STYLES, provenanceLine } from '../lib/aesthetics'
 import { supabase } from '../lib/supabaseClient'
 import {
   DndContext,
@@ -20,16 +26,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
-const moodColors = {
-  'Avant-Garde': 'bg-purple-950 text-purple-300',
-  Streetwear: 'bg-zinc-800 text-zinc-300',
-  Minimalist: 'bg-stone-800 text-stone-300',
-  Archive: 'bg-amber-950 text-amber-300',
-  Luxury: 'bg-yellow-950 text-yellow-300',
-  Techwear: 'bg-cyan-950 text-cyan-300',
-}
-
-function SortableCard({ item, onEdit, onDelete }) {
+function SortableCard({ item, onEdit, onDelete, onPin, canPin }) {
   const {
     attributes,
     listeners,
@@ -89,18 +86,59 @@ function SortableCard({ item, onEdit, onDelete }) {
             }
           `}
         >
-          <p className="text-white text-sm font-light leading-snug mb-3">
+          <p className="text-white text-sm font-light leading-snug mb-2">
             {item.caption}
           </p>
+
+          {(item.brand || item.era) && (
+            <p className="text-[10px] text-zinc-300 uppercase tracking-widest mb-1">
+              {[item.brand, item.era].filter(Boolean).join(' · ')}
+            </p>
+          )}
+
+          {item.shop_url && (
+            <a
+              href={item.shop_url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              className="inline-block text-[10px] text-zinc-400 underline underline-offset-4 hover:text-white transition-colors duration-200 mb-1"
+            >
+              Where to buy ↗
+            </a>
+          )}
+
+          {provenanceLine(item) && (
+            <p className="text-[10px] text-zinc-500 italic mb-2">{provenanceLine(item)}</p>
+          )}
+
           <div className="flex items-center justify-between">
             <span
               className={`text-[10px] uppercase tracking-widest px-2.5 py-1 ${
-                moodColors[item.mood] || 'bg-zinc-800 text-zinc-300'
+                AESTHETIC_STYLES[item.mood] || 'bg-zinc-800 text-zinc-300'
               }`}
             >
               {item.mood}
             </span>
             <div className="flex gap-2">
+              {canPin && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onPin?.()
+                  }}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  className="p-2 -m-1 text-[10px] uppercase tracking-widest text-zinc-400 hover:text-white transition-colors duration-200"
+                  aria-label="Pin to my archive"
+                >
+                  Pin
+                </button>
+              )}
+              {!canPin && (
+              <>
               <button
                 onClick={(e) => {
                   e.stopPropagation()
@@ -125,6 +163,8 @@ function SortableCard({ item, onEdit, onDelete }) {
               >
                 🗑
               </button>
+              </>
+              )}
             </div>
           </div>
         </div>
@@ -136,8 +176,13 @@ function SortableCard({ item, onEdit, onDelete }) {
 function CollectionPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { collections } = useCollections()
+  const { pinItem } = usePinItem()
 
   const [collection, setCollection] = useState(null)
+  const [pinTarget, setPinTarget] = useState(null)
+  const [toast, setToast] = useState('')
   const [collectionLoading, setCollectionLoading] = useState(true)
   const [collectionError, setCollectionError] = useState(false)
 
@@ -229,6 +274,15 @@ function CollectionPage() {
     setEditingItem(null)
   }
 
+  const isOwner = collection?.user_id === user?.id
+
+  async function handlePin(item, collectionId) {
+    const target = collections.find((c) => c.id === collectionId)
+    await pinItem(item, collectionId)
+    setToast(`Pinned to ${target?.name ?? 'your archive'}.`)
+    window.setTimeout(() => setToast(''), 3000)
+  }
+
   if (collectionLoading) {
     return (
       <div className="min-h-screen bg-[#080808] flex items-center justify-center">
@@ -253,13 +307,8 @@ function CollectionPage() {
 
   return (
     <div className="min-h-screen bg-[#080808]">
-      <nav className="flex items-center justify-between gap-3 px-5 sm:px-10 py-5 sm:py-6 border-b border-zinc-900">
-        <div onClick={() => navigate('/')} className="cursor-pointer">
-          <span className="font-editorial text-white text-xl sm:text-2xl italic">Style</span>
-          <span className="text-white text-xl sm:text-2xl font-light tracking-widest">VAULT</span>
-        </div>
-        <div className="flex items-center gap-4 sm:gap-6">
-          <UserMenu />
+      <Navbar>
+        {isOwner && (
           <button
             onClick={() => setShowModal(true)}
             aria-label="Add inspiration"
@@ -267,23 +316,54 @@ function CollectionPage() {
           >
             + Add Inspiration
           </button>
-        </div>
-      </nav>
+        )}
+      </Navbar>
 
-      <div className="px-5 sm:px-10 pt-10 sm:pt-12 pb-8 sm:pb-10 flex flex-col items-start sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-900">
-        <div>
-          <button
-            onClick={() => navigate('/')}
-            className="text-[10px] text-zinc-600 uppercase tracking-widest mb-4 hover:text-zinc-400 transition-colors flex items-center gap-2"
-          >
-            ← All Collections
-          </button>
-          <p className="text-[10px] text-zinc-600 uppercase tracking-[0.4em] mb-3">Collection</p>
-          <h1 className="font-editorial text-4xl sm:text-6xl text-white font-normal italic break-words">
-            {collection?.name}
-          </h1>
+      <div className="border-b border-zinc-900">
+        {collection.cover && (
+          <div className="relative">
+            <img
+              src={collection.cover}
+              alt=""
+              className="w-full h-44 sm:h-64 object-cover opacity-50"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-transparent" />
+          </div>
+        )}
+
+        <div className="px-5 sm:px-10 pt-8 sm:pt-10 pb-8 sm:pb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-3 mb-5">
+              <button
+                onClick={() => navigate('/')}
+                className="text-[10px] text-zinc-600 uppercase tracking-widest hover:text-zinc-400 transition-colors"
+              >
+                ← All Collections
+              </button>
+              <span className="text-zinc-800">/</span>
+              <span className="text-[10px] text-zinc-600 uppercase tracking-[0.3em]">Issue</span>
+              <VisibilityBadge visibility={collection.visibility} />
+            </div>
+
+            <h1 className="font-editorial text-4xl sm:text-6xl text-white font-normal italic break-words">
+              {collection.name}
+            </h1>
+
+            <p className="text-zinc-500 text-[10px] uppercase tracking-[0.3em] mt-4">
+              Curated by {collection.curator_name || (isOwner ? 'you' : 'a curator')}
+            </p>
+
+            {collection.curator_note && (
+              <p className="text-zinc-400 text-sm leading-relaxed mt-5">
+                {collection.curator_note}
+              </p>
+            )}
+          </div>
+
+          <p className="text-zinc-600 text-sm tracking-widest uppercase shrink-0">
+            {filteredItems.length} pieces
+          </p>
         </div>
-        <p className="text-zinc-600 text-sm tracking-widest uppercase"> {filteredItems.length} pieces</p>
       </div>
 
       <div className="px-5 sm:px-10 pt-8 sm:pt-10 pb-24 sm:pb-10">
@@ -298,12 +378,14 @@ function CollectionPage() {
             <p className="text-zinc-400 max-w-2xl mx-auto mb-8">
               This collection is currently empty. Add your first inspiration to start building your archive.
             </p>
-            <button
-              onClick={() => setShowModal(true)}
-              className="text-[11px] uppercase tracking-[0.2em] text-black bg-white px-6 py-3 hover:bg-zinc-200 transition-colors duration-200"
-            >
-              Add your first piece
-            </button>
+            {isOwner && (
+              <button
+                onClick={() => setShowModal(true)}
+                className="text-[11px] uppercase tracking-[0.2em] text-black bg-white px-6 py-3 hover:bg-zinc-200 transition-colors duration-200"
+              >
+                Add your first piece
+              </button>
+            )}
           </div>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -315,6 +397,8 @@ function CollectionPage() {
                     item={item}
                     onEdit={() => handleEditItem(item)}
                     onDelete={() => handleDeleteItem(item.id)}
+                    canPin={!isOwner}
+                    onPin={() => setPinTarget(item)}
                   />
                 ))}
               </div>
@@ -324,13 +408,15 @@ function CollectionPage() {
       </div>
 
       {/* Mobile: floating action button */}
-      <button
-        onClick={() => setShowModal(true)}
-        aria-label="Add inspiration"
-        className="sm:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-5 z-30 h-14 w-14 rounded-full bg-white text-black text-2xl font-light flex items-center justify-center shadow-[0_12px_30px_rgba(0,0,0,0.5)] active:scale-95 transition-transform duration-200"
-      >
-        +
-      </button>
+      {isOwner && (
+        <button
+          onClick={() => setShowModal(true)}
+          aria-label="Add inspiration"
+          className="sm:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-5 z-30 h-14 w-14 rounded-full bg-white text-black text-2xl font-light flex items-center justify-center shadow-[0_12px_30px_rgba(0,0,0,0.5)] active:scale-95 transition-transform duration-200"
+        >
+          +
+        </button>
+      )}
 
       {showModal && (
         <AddInspirationModal
@@ -339,6 +425,21 @@ function CollectionPage() {
           onSave={handleSaveItem}
           initialItem={editingItem}
         />
+      )}
+
+      {pinTarget && (
+        <PinToArchiveModal
+          item={pinTarget}
+          collections={collections}
+          onClose={() => setPinTarget(null)}
+          onPin={handlePin}
+        />
+      )}
+
+      {toast && (
+        <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 bg-white text-black px-5 py-3 text-[10px] uppercase tracking-[0.2em]">
+          {toast}
+        </div>
       )}
     </div>
   )
