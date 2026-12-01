@@ -7,8 +7,20 @@ function mapRow(row) {
     id: row.id,
     name: row.name,
     cover: row.cover,
+    visibility: row.visibility || 'vault',
+    curatorNote: row.curator_note || '',
+    curatorName: row.curator_name || '',
     itemCount: row.items?.[0]?.count ?? 0,
   }
+}
+
+function toRow({ name, cover, visibility, curatorNote }) {
+  const row = {}
+  if (name !== undefined) row.name = name
+  if (cover !== undefined) row.cover = cover
+  if (visibility !== undefined) row.visibility = visibility
+  if (curatorNote !== undefined) row.curator_note = curatorNote || null
+  return row
 }
 
 export function useCollections() {
@@ -38,10 +50,20 @@ export function useCollections() {
     fetchCollections()
   }, [fetchCollections])
 
-  async function createCollection({ name, cover }) {
+  async function createCollection({ name, cover, visibility = 'vault', curatorNote = '' }) {
+    const curatorName =
+      user.user_metadata?.display_name || user.email?.split('@')[0] || 'Curator'
+
     const { data, error } = await supabase
       .from('collections')
-      .insert([{ name, cover, user_id: user.id }])
+      .insert([
+        {
+          ...toRow({ name, cover, visibility, curatorNote }),
+          user_id: user.id,
+          curator_name: curatorName,
+          published_at: visibility === 'gallery' ? new Date().toISOString() : null,
+        },
+      ])
       .select('*, items(count)')
       .single()
 
@@ -51,9 +73,14 @@ export function useCollections() {
   }
 
   async function updateCollection(id, updates) {
+    const row = toRow(updates)
+    if (updates.visibility === 'gallery') {
+      row.published_at = new Date().toISOString()
+    }
+
     const { data, error } = await supabase
       .from('collections')
-      .update(updates)
+      .update(row)
       .eq('id', id)
       .select('*, items(count)')
       .single()
