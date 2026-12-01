@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react'
-
-const MOOD_TAGS = [
-  'Streetwear',
-  'Avant-Garde',
-  'Minimalist',
-  'Archive',
-  'Luxury',
-  'Techwear',
-  'Opium',
-  'Casual',
-]
+import { AESTHETICS, suggestAesthetic } from '../../lib/aesthetics'
 
 function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
   const [caption, setCaption] = useState(initialItem?.caption || '')
   const [selectedMood, setSelectedMood] = useState(initialItem?.mood || null)
+  const [brand, setBrand] = useState(initialItem?.brand || '')
+  const [era, setEra] = useState(initialItem?.era || '')
+  const [shopUrl, setShopUrl] = useState(initialItem?.shop_url || '')
   const [imagePreview, setImagePreview] = useState(initialItem?.image || null)
   const [imageBlob, setImageBlob] = useState(null)
   const [draggingOver, setDraggingOver] = useState(false)
@@ -24,11 +17,17 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
     if (initialItem) {
       setCaption(initialItem.caption || '')
       setSelectedMood(initialItem.mood || null)
+      setBrand(initialItem.brand || '')
+      setEra(initialItem.era || '')
+      setShopUrl(initialItem.shop_url || '')
       setImagePreview(initialItem.image || null)
       setImageBlob(null)
     } else {
       setCaption('')
       setSelectedMood(null)
+      setBrand('')
+      setEra('')
+      setShopUrl('')
       setImagePreview(null)
       setImageBlob(null)
     }
@@ -96,6 +95,9 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
     const payload = {
       caption,
       mood: selectedMood,
+      brand: brand.trim(),
+      era: era.trim(),
+      shopUrl: shopUrl.trim(),
       imageBlob,
       existingImage: initialItem?.image || null,
     }
@@ -209,7 +211,7 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
                 Mood
               </p>
               <div className="flex flex-wrap gap-2">
-                {MOOD_TAGS.map((mood) => (
+                {AESTHETICS.map((mood) => (
                   <button
                     key={mood}
                     onClick={() => setSelectedMood(mood)}
@@ -225,6 +227,48 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
                   </button>
                 ))}
               </div>
+              {(() => {
+                const suggestion = suggestAesthetic(caption)
+                if (!suggestion || suggestion === selectedMood) return null
+                return (
+                  <button
+                    onClick={() => setSelectedMood(suggestion)}
+                    className="mt-3 text-[10px] uppercase tracking-widest text-zinc-500 hover:text-white transition-colors duration-200"
+                  >
+                    Auto-tag: {suggestion} · apply
+                  </button>
+                )
+              })()}
+            </div>
+
+            {/* Credits */}
+            <div>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-widest mb-3">
+                Credits <span className="text-zinc-700">(optional)</span>
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="Brand"
+                  className="w-full bg-transparent border border-zinc-800 text-white text-sm font-light px-4 py-3 placeholder-zinc-700 focus:outline-none focus:border-zinc-500 transition-colors duration-200"
+                />
+                <input
+                  type="text"
+                  value={era}
+                  onChange={(e) => setEra(e.target.value)}
+                  placeholder="Era, e.g. FW03"
+                  className="w-full bg-transparent border border-zinc-800 text-white text-sm font-light px-4 py-3 placeholder-zinc-700 focus:outline-none focus:border-zinc-500 transition-colors duration-200"
+                />
+              </div>
+              <input
+                type="url"
+                value={shopUrl}
+                onChange={(e) => setShopUrl(e.target.value)}
+                placeholder="Where to buy (link)"
+                className="mt-3 w-full bg-transparent border border-zinc-800 text-white text-sm font-light px-4 py-3 placeholder-zinc-700 focus:outline-none focus:border-zinc-500 transition-colors duration-200"
+              />
             </div>
 
           </div>
