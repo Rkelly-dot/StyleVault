@@ -1,17 +1,29 @@
 import { useEffect, useState } from 'react'
 
+const VISIBILITIES = [
+  { value: 'vault', label: 'Vault', hint: 'Private. Only you can see it.' },
+  { value: 'shared', label: 'Shared', hint: 'Readable by signed-in users.' },
+  { value: 'gallery', label: 'Gallery', hint: 'Published as a public issue.' },
+]
+
 function NewCollectionModal({ onClose, onCreate, onUpdate, existingCollection }) {
   const [name, setName] = useState(existingCollection?.name || '')
   const [coverPreview, setCoverPreview] = useState(existingCollection?.cover || null)
+  const [visibility, setVisibility] = useState(existingCollection?.visibility || 'vault')
+  const [curatorNote, setCuratorNote] = useState(existingCollection?.curatorNote || '')
   const [draggingOver, setDraggingOver] = useState(false)
 
   useEffect(() => {
     if (existingCollection) {
       setName(existingCollection.name)
       setCoverPreview(existingCollection.cover)
+      setVisibility(existingCollection.visibility || 'vault')
+      setCuratorNote(existingCollection.curatorNote || '')
     } else {
       setName('')
       setCoverPreview(null)
+      setVisibility('vault')
+      setCuratorNote('')
     }
   }, [existingCollection])
 
@@ -65,6 +77,8 @@ function NewCollectionModal({ onClose, onCreate, onUpdate, existingCollection })
       name: name.trim(),
       itemCount: existingCollection?.itemCount ?? 0,
       cover: coverPreview,
+      visibility,
+      curatorNote: curatorNote.trim(),
     }
 
     if (existingCollection) {
@@ -165,6 +179,45 @@ function NewCollectionModal({ onClose, onCreate, onUpdate, existingCollection })
               />
             </div>
 
+            {/* Visibility */}
+            <div>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-widest mb-3">
+                Visibility
+              </p>
+              <div className="grid grid-cols-3 gap-px bg-zinc-800">
+                {VISIBILITIES.map((option) => (
+                  <button
+                    key={option.value}
+                    onClick={() => setVisibility(option.value)}
+                    className={`py-3 text-[10px] uppercase tracking-widest transition-colors duration-200 ${
+                      visibility === option.value
+                        ? 'bg-white text-black'
+                        : 'bg-[#111111] text-zinc-500 hover:text-zinc-200'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-zinc-600 text-[11px] mt-2">
+                {VISIBILITIES.find((option) => option.value === visibility)?.hint}
+              </p>
+            </div>
+
+            {/* Curator's note */}
+            <div>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-widest mb-3">
+                Curator's Note <span className="text-zinc-700">(optional)</span>
+              </p>
+              <textarea
+                value={curatorNote}
+                onChange={(e) => setCuratorNote(e.target.value)}
+                placeholder="A line about the mood of this issue…"
+                rows={3}
+                className="w-full bg-transparent border border-zinc-800 text-white text-sm font-light px-4 py-3 placeholder-zinc-700 focus:outline-none focus:border-zinc-500 transition-colors duration-200 resize-none"
+              />
+            </div>
+
           </div>
 
           {/* Footer */}
@@ -186,7 +239,7 @@ function NewCollectionModal({ onClose, onCreate, onUpdate, existingCollection })
                 }
               `}
             >
-              Create Collection
+              {existingCollection ? 'Save Issue' : 'Create Collection'}
             </button>
           </div>
 
