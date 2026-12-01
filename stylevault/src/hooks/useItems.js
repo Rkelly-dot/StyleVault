@@ -51,9 +51,11 @@ export function useItems(collectionId) {
     return data.publicUrl
   }
 
-  async function addItem({ caption, mood, imageBlob }) {
+  async function addItem({ caption, mood, imageBlob, brand, era, shopUrl }) {
     const imageUrl = await uploadImage(imageBlob)
     const minPosition = items.length ? Math.min(...items.map((i) => i.position)) : 0
+    const ownerHandle =
+      user.user_metadata?.display_name || user.email?.split('@')[0] || null
 
     const { data, error } = await supabase
       .from('items')
@@ -63,6 +65,10 @@ export function useItems(collectionId) {
         image: imageUrl,
         caption,
         mood,
+        brand: brand || null,
+        era: era || null,
+        shop_url: shopUrl || null,
+        owner_handle: ownerHandle,
         position: minPosition - 1,
       }])
       .select()
@@ -73,7 +79,7 @@ export function useItems(collectionId) {
     return data
   }
 
-  async function updateItem(id, { caption, mood, imageBlob, existingImage }) {
+  async function updateItem(id, { caption, mood, imageBlob, existingImage, brand, era, shopUrl }) {
     let imageUrl = existingImage
 
     if (imageBlob) {
@@ -86,7 +92,14 @@ export function useItems(collectionId) {
 
     const { data, error } = await supabase
       .from('items')
-      .update({ caption, mood, image: imageUrl })
+      .update({
+        caption,
+        mood,
+        image: imageUrl,
+        brand: brand || null,
+        era: era || null,
+        shop_url: shopUrl || null,
+      })
       .eq('id', id)
       .select()
       .single()
