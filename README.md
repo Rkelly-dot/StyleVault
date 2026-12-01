@@ -11,6 +11,12 @@ This is not a Pinterest clone. It's a personal, editorial-grade workspace — da
 ## Features
 
 - **Collections** — group inspiration into named archives (Dark Streetwear, Opium, Archive Fits, Techwear, and more)
+- **Vault / Shared / Gallery** — every collection has a visibility tier: private Vault, Shared with signed-in users, or a public Gallery issue
+- **Published issues** — Gallery collections read like a magazine editorial, with a cover, curator's note, and masthead-style profile
+- **Aesthetic Feed** — a feed driven by aesthetics rather than people; follow tags like *Archive* or *Opium* and filter Gallery pieces by them
+- **Aesthetic DNA** — each profile breaks down an archive into percentages (e.g. 42% Archive, 31% Minimalist, 18% Opium), with a shareable taste-match score against other curators
+- **Credits & provenance** — optional brand, era, and where-to-buy fields, plus a *from @user, via @user* line that survives re-pinning
+- **Pin to my archive** — the only gesture; no public like counts
 - **Masonry Grid** — Pinterest-style layout with varying image heights for the collection detail view
 - **Drag & Drop Reordering** — pick up any inspiration card and reorder it within a collection, with smooth lift, scale, and shadow animations
 - **Mood Tagging** — tag each piece (Streetwear, Avant-Garde, Minimalist, Archive, Luxury, Techwear, Opium, Casual) and filter a collection by mood
@@ -56,6 +62,8 @@ src/
 
 ## Getting Started
 
+Run the SQL in `stylevault/supabase/migrations/20261201_aesthetic_layer.sql` in your Supabase project. It adds the visibility, issue, credit, and provenance columns, plus the read policies that make Gallery and Shared collections visible.
+
 Clone the repo and install dependencies:
 
 ```bash
@@ -100,9 +108,10 @@ The goal throughout: every screen should feel like it belongs in a fashion magaz
 - [ ] Responsive/mobile polish pass
 
 ### Future (v2)
-- AI-assisted mood tagging
-- AI style analysis
-- Personal style profile generation
+- Collaborative collections co-curated with a friend
+- Color palette extraction per piece
+- Find similar silhouettes
+- AI-assisted mood tagging (the upload modal currently makes an on-device keyword suggestion)
 
 ---
 
