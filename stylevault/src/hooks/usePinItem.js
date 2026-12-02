@@ -45,6 +45,9 @@ export function usePinItem() {
             owner_handle: myHandle,
             source_handle: sourceHandle,
             via_handle: viaHandle && viaHandle !== sourceHandle ? viaHandle : null,
+            // Point at the original piece, not the copy, so a curator sees the
+            // whole re-pin chain on one counter.
+            source_item_id: item.source_item_id || item.id,
             position: (first?.position ?? 0) - 1,
           },
         ])
