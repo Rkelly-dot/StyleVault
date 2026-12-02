@@ -80,7 +80,8 @@ const KEYWORD_HINTS = {
 }
 
 /**
- * Cheap, on-device tag suggestion used to pre-fill the mood of an upload.
+ * Caption-only fallback for when the tag-aesthetic Edge Function can't be
+ * reached. The real aesthetic decision is made there, not here.
  * Returns null when the caption gives us nothing to work with.
  */
 export function suggestAesthetic(text = '') {
