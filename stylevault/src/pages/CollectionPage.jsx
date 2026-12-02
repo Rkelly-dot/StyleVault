@@ -114,6 +114,12 @@ function SortableCard({ item, onEdit, onDelete, onPin, canPin }) {
             <p className="text-[10px] text-zinc-500 italic mb-2">{provenanceLine(item)}</p>
           )}
 
+          {!canPin && item.pin_count > 0 && (
+            <p className="text-[10px] uppercase tracking-widest text-zinc-400 mb-2">
+              Pinned {item.pin_count}×
+            </p>
+          )}
+
           <div className="flex items-center justify-between">
             <span
               className={`text-[10px] uppercase tracking-widest px-2.5 py-1 ${
@@ -275,6 +281,7 @@ function CollectionPage() {
   }
 
   const isOwner = collection?.user_id === user?.id
+  const totalPins = items.reduce((sum, item) => sum + (item.pin_count || 0), 0)
 
   async function handlePin(item, collectionId) {
     const target = collections.find((c) => c.id === collectionId)
@@ -362,6 +369,7 @@ function CollectionPage() {
 
           <p className="text-zinc-600 text-sm tracking-widest uppercase shrink-0">
             {filteredItems.length} pieces
+            {totalPins > 0 && ` · ${totalPins} ${totalPins === 1 ? 'pin' : 'pins'}`}
           </p>
         </div>
       </div>
