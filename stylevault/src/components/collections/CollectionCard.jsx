@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import VisibilityBadge from './VisibilityBadge'
 
-function CollectionCard({ collection, onEdit, onDelete, readOnly = false }) {
+function CollectionCard({ collection, onEdit, onDelete, readOnly = false, pinCount = 0 }) {
   const navigate = useNavigate()
 
   return (
@@ -55,6 +55,7 @@ function CollectionCard({ collection, onEdit, onDelete, readOnly = false }) {
         <p className="text-[10px] text-zinc-400 uppercase tracking-[0.3em] mb-2">
           {collection.visibility === 'gallery' ? 'Issue · ' : ''}
           {collection.itemCount} pieces
+          {pinCount > 0 && ` · ${pinCount} ${pinCount === 1 ? 'pin' : 'pins'}`}
         </p>
         <h2 className="font-editorial text-lg sm:text-2xl text-white font-normal leading-tight break-words">
           {collection.name}
