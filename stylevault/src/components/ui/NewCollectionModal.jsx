@@ -82,7 +82,7 @@ function NewCollectionModal({ onClose, onCreate, onUpdate, existingCollection })
     }
 
     if (existingCollection) {
-      onUpdate?.(payload)
+      onUpdate?.(existingCollection.id, payload)
     } else {
       onCreate(payload)
     }
