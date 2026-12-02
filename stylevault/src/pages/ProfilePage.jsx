@@ -70,6 +70,18 @@ function ProfilePage() {
   }, [targetId, isOwnProfile, user])
 
   const dna = useMemo(() => computeDna(items), [items])
+  const pinsReceived = useMemo(
+    () => items.reduce((sum, item) => sum + (item.pin_count || 0), 0),
+    [items],
+  )
+  const pinsByCollection = useMemo(() => {
+    const map = new Map()
+    for (const item of items) {
+      if (!item.collection_id) continue
+      map.set(item.collection_id, (map.get(item.collection_id) || 0) + (item.pin_count || 0))
+    }
+    return map
+  }, [items])
   const match = useMemo(() => {
     if (isOwnProfile) return null
     return tasteMatch(computeDna(myItems), dna)
@@ -145,6 +157,7 @@ function ProfilePage() {
             </h1>
             <p className="text-zinc-500 text-[11px] uppercase tracking-[0.3em] mt-5">
               {items.length} pieces archived · {issues.length} published {issues.length === 1 ? 'issue' : 'issues'}
+              {pinsReceived > 0 && ` · ${pinsReceived} ${pinsReceived === 1 ? 'pin' : 'pins'} received`}
             </p>
           </div>
 
@@ -219,7 +232,12 @@ function ProfilePage() {
           ) : (
             <div className="grid grid-cols-2 gap-px bg-zinc-800">
               {issues.map((issue) => (
-                <CollectionCard key={issue.id} collection={issue} readOnly />
+                <CollectionCard
+                  key={issue.id}
+                  collection={issue}
+                  pinCount={pinsByCollection.get(issue.id) || 0}
+                  readOnly
+                />
               ))}
             </div>
           )}
