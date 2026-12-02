@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AESTHETICS, suggestAesthetic } from '../../lib/aesthetics'
+import { AESTHETICS } from '../../lib/aesthetics'
 
 function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
   const [caption, setCaption] = useState(initialItem?.caption || '')
@@ -88,7 +88,7 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
   }
 
   async function handleSubmit() {
-    if (!imagePreview || !selectedMood) return
+    if (!imagePreview) return
     setError('')
     setSubmitting(true)
 
@@ -227,18 +227,11 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
                   </button>
                 ))}
               </div>
-              {(() => {
-                const suggestion = suggestAesthetic(caption)
-                if (!suggestion || suggestion === selectedMood) return null
-                return (
-                  <button
-                    onClick={() => setSelectedMood(suggestion)}
-                    className="mt-3 text-[10px] uppercase tracking-widest text-zinc-500 hover:text-white transition-colors duration-200"
-                  >
-                    Auto-tag: {suggestion} · apply
-                  </button>
-                )
-              })()}
+              <p className="mt-3 text-[10px] uppercase tracking-widest text-zinc-600">
+                {selectedMood
+                  ? 'Your pick overrides the AI tag.'
+                  : 'Leave blank — the AI tags this piece after upload.'}
+              </p>
             </div>
 
             {/* Credits */}
@@ -288,10 +281,10 @@ function AddInspirationModal({ onClose, onAdd, onSave, initialItem }) {
             </button>
             <button
               onClick={handleSubmit}
-              disabled={!imagePreview || !selectedMood || submitting}
+              disabled={!imagePreview || submitting}
               className={`
                 text-[11px] uppercase tracking-[0.2em] px-6 py-2.5 transition-all duration-300
-                ${imagePreview && selectedMood && !submitting
+                ${imagePreview && !submitting
                   ? 'bg-white text-black hover:bg-zinc-200 cursor-pointer'
                   : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'
                 }
