@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { suggestAesthetic } from '../lib/aesthetics'
 
 const BUCKET = 'inspiration-images'
 
@@ -51,6 +52,14 @@ export function useItems(collectionId) {
     return data.publicUrl
   }
 
+  async function requestAestheticTag(itemId) {
+    const { data, error } = await supabase.functions.invoke('tag-aesthetic', {
+      body: { itemId },
+    })
+    if (error) throw error
+    return data?.mood ?? null
+  }
+
   async function addItem({ caption, mood, imageBlob, brand, era, shopUrl }) {
     const imageUrl = await uploadImage(imageBlob)
     const minPosition = items.length ? Math.min(...items.map((i) => i.position)) : 0
@@ -75,8 +84,37 @@ export function useItems(collectionId) {
       .single()
 
     if (error) throw error
-    setItems((prev) => [data, ...prev])
-    return data
+
+    // the aesthetic decision belongs to the Edge Function; the caption hint is
+    // only a fallback for when the function isn't deployed or configured yet.
+    let saved = data
+    if (!mood) {
+      let detected = null
+      try {
+        detected = await requestAestheticTag(data.id)
+      } catch (err) {
+        console.error('Error tagging piece with the aesthetic function:', err)
+      }
+
+      if (detected) {
+        // the function already wrote it, under the caller's policies
+        saved = { ...data, mood: detected }
+      } else {
+        const fallback = suggestAesthetic(caption)
+        if (fallback) {
+          const { data: updated, error: fallbackError } = await supabase
+            .from('items')
+            .update({ mood: fallback })
+            .eq('id', data.id)
+            .select()
+            .single()
+          if (!fallbackError && updated) saved = updated
+        }
+      }
+    }
+
+    setItems((prev) => [saved, ...prev])
+    return saved
   }
 
   async function updateItem(id, { caption, mood, imageBlob, existingImage, brand, era, shopUrl }) {
